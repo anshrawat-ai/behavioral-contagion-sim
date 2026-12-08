@@ -8,3 +8,10 @@ venv/
 .DS_Store
 data/*.json
 !data/sample_scenario.json
+# Secrets & environment variables (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
