@@ -21,6 +21,23 @@ class SyntheticPersona:
         return asdict(self)
 
 
+@dataclass(frozen=True)
+class CrisisScenario:
+    """Defines an external systemic shock injected into the simulation."""
+
+    scenario_id: str
+    name: str
+    description: str
+    stress_shock: float        # [0.0, 1.0] acute stress spike applied to affected nodes
+    trust_decay: float         # [0.0, 1.0] fractional erosion of peer trust per tick
+    resource_scarcity: float   # [0.0, 1.0] payoff penalty on cooperative actions
+    initial_infected_ratio: float  # [0.0, 1.0] share of seed nodes hit at tick 0
+
+    def to_dict(self) -> dict[str, str | float]:
+        """Serialize scenario parameters into a standard dictionary."""
+        return asdict(self)
+
+
 ARCHETYPES: tuple[str, ...] = (
     "Altruist",
     "Pragmatist",
@@ -28,6 +45,36 @@ ARCHETYPES: tuple[str, ...] = (
     "Skeptic",
     "Conformist",
 )
+
+DEFAULT_SCENARIOS: dict[str, CrisisScenario] = {
+    "resource_scarcity": CrisisScenario(
+        scenario_id="SCEN_001",
+        name="Resource Scarcity",
+        description="Sudden supply bottleneck increasing defection incentives.",
+        stress_shock=0.35,
+        trust_decay=0.10,
+        resource_scarcity=0.65,
+        initial_infected_ratio=0.15,
+    ),
+    "rumor_contagion": CrisisScenario(
+        scenario_id="SCEN_002",
+        name="Rumor Contagion",
+        description="High-velocity misinformation cascade amplifying panic across hubs.",
+        stress_shock=0.45,
+        trust_decay=0.30,
+        resource_scarcity=0.20,
+        initial_infected_ratio=0.10,
+    ),
+    "trust_collapse": CrisisScenario(
+        scenario_id="SCEN_003",
+        name="Trust Collapse",
+        description="Institutional credibility failure triggering rapid peer isolation.",
+        stress_shock=0.25,
+        trust_decay=0.50,
+        resource_scarcity=0.30,
+        initial_infected_ratio=0.20,
+    ),
+}
 
 
 def generate_personas(count: int = 50, seed: int = 42) -> list[SyntheticPersona]:
@@ -52,3 +99,12 @@ def generate_personas(count: int = 50, seed: int = 42) -> list[SyntheticPersona]
         )
 
     return personas
+
+
+def get_scenario(scenario_key: str) -> CrisisScenario:
+    """Retrieve a predefined crisis scenario by its normalized key."""
+    key = scenario_key.strip().lower()
+    if key not in DEFAULT_SCENARIOS:
+        available = ", ".join(sorted(DEFAULT_SCENARIOS.keys()))
+        raise KeyError(f"Unknown scenario '{scenario_key}'. Available: {available}")
+    return DEFAULT_SCENARIOS[key]
