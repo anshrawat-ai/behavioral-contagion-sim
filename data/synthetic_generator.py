@@ -1,6 +1,8 @@
 """Procedural generator for synthetic agent personas and behavioral priors."""
 
+import json
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -108,3 +110,21 @@ def get_scenario(scenario_key: str) -> CrisisScenario:
         available = ", ".join(sorted(DEFAULT_SCENARIOS.keys()))
         raise KeyError(f"Unknown scenario '{scenario_key}'. Available: {available}")
     return DEFAULT_SCENARIOS[key]
+def load_scenario_from_json(file_path: str | Path) -> CrisisScenario:
+    """Load and validate a CrisisScenario from a local JSON file."""
+    path = Path(file_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Scenario file not found: {path}")
+
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    block = raw.get("scenario", raw)
+
+    return CrisisScenario(
+        scenario_id=str(block["scenario_id"]),
+        name=str(block["name"]),
+        description=str(block.get("description", "Custom local JSON scenario.")),
+        stress_shock=float(block["stress_shock"]),
+        trust_decay=float(block["trust_decay"]),
+        resource_scarcity=float(block["resource_scarcity"]),
+        initial_infected_ratio=float(block["initial_infected_ratio"]),
+    )
