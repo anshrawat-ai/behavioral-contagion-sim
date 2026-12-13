@@ -44,7 +44,7 @@ def compute_bayesian_posterior(
     trust = float(np.clip(trust_score, 0.05, 0.95))
 
     likelihood_if_panicked = 0.5 + 0.45 * trust * signal
-    likelihood_if_calm = max(0.05, 0.5 - 0.35 * trust * (1.0 - signal))
+    likelihood_if_calm = max(0.05, 0.5 - 0.35 * trust * signal)
 
     numerator = likelihood_if_panicked * prior
     denominator = numerator + likelihood_if_calm * (1.0 - prior)
