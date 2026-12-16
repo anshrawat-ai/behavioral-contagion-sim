@@ -17,7 +17,7 @@ import streamlit as st
 from core.game_theory import assign_network_strategies
 from core.network_graph import summarize_network
 from core.simulation_runner import run_simulation
-from data.synthetic_generator import SCENARIO_PRESETS
+from data.synthetic_generator import get_scenario
 
 st.set_page_config(
     page_title="Behavioral Contagion Simulator",
@@ -49,10 +49,11 @@ st.caption(
 
 # Sidebar Controls
 st.sidebar.header("Simulation Parameters")
+scenario_keys = ["rumor_contagion", "resource_scarcity", "trust_collapse"]
 scenario_key = st.sidebar.selectbox(
     "Crisis Scenario Preset",
-    options=list(SCENARIO_PRESETS.keys()),
-    format_func=lambda key: f"{SCENARIO_PRESETS[key].name} ({key})",
+    options=scenario_keys,
+    format_func=lambda key: f"{get_scenario(key).name} ({key})",
 )
 agent_count = st.sidebar.slider("Population Size (Agents)", min_value=15, max_value=150, value=50, step=5)
 max_ticks = st.sidebar.slider("Simulation Ticks", min_value=5, max_value=60, value=25, step=5)
