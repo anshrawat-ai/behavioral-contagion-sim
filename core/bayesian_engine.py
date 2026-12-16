@@ -64,35 +64,41 @@ def step_contagion_tick(
         current_trust = float(attrs["trust_score"])
         risk_tolerance = float(attrs["risk_tolerance"])
         exposures = int(attrs["exposure_count"])
+        is_panicked = attrs["state"] == "PANICKED"
 
         in_edges = list(graph.in_edges(node_id, data=True))
-        panicked_weight = 0.0
+        agitated_weight = 0.0
         total_weight = 0.0
 
         for neighbor_id, _, edge_data in in_edges:
             weight = float(edge_data.get("weight", 0.0))
             total_weight += weight
-            if graph.nodes[neighbor_id]["state"] == "PANICKED":
-                panicked_weight += weight
+            neighbor_state = graph.nodes[neighbor_id]["state"]
+            if neighbor_state == "PANICKED":
+                agitated_weight += weight
+            elif neighbor_state == "ALERT":
+                agitated_weight += 0.35 * weight
 
-        neighbor_signal = (panicked_weight / total_weight) if total_weight > 0.0 else 0.0
+        neighbor_signal = (agitated_weight / total_weight) if total_weight > 0.0 else 0.0
 
         if neighbor_signal > 0.0:
             exposures += 1
             posterior_stress = compute_bayesian_posterior(
-                prior_panic=current_stress,
+                prior_panic=max(current_stress, 0.25),
                 neighbor_signal=neighbor_signal,
                 trust_score=current_trust,
             )
-            damping = 1.0 - (0.25 * risk_tolerance)
+            damping = 1.0 - (0.20 * risk_tolerance)
+            inertia = 0.72 if is_panicked else 0.45
             blended_stress = (
-                0.6 * current_stress
-                + 0.4 * posterior_stress * damping
-                + 0.05 * scenario.resource_scarcity * neighbor_signal
+                inertia * current_stress
+                + (1.0 - inertia) * posterior_stress * damping
+                + 0.22 * scenario.resource_scarcity * neighbor_signal
             )
             new_trust = max(0.0, current_trust * (1.0 - scenario.trust_decay * neighbor_signal))
         else:
-            blended_stress = current_stress * 0.95
+            decay_rate = 0.92 if is_panicked else 0.95
+            blended_stress = current_stress * decay_rate
             new_trust = current_trust
 
         new_stress = round(float(np.clip(blended_stress, 0.0, 1.0)), 4)
