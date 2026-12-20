@@ -16,6 +16,7 @@ import streamlit as st
 from core.game_theory import assign_network_strategies
 from core.interventions import InterventionResult, compare_intervention
 from core.network_graph import summarize_network
+from core.sensitivity import run_monte_carlo_sweep, summarize_sweep
 from core.simulation_runner import SimulationResult, run_simulation
 from data.synthetic_generator import get_scenario
 
@@ -77,10 +78,41 @@ def cached_intervention(
     )
 
 
+@st.cache_data
+def cached_sweep(
+    scenario_key: str,
+    intervention_type: str,
+    trigger_tick: int,
+    strength: float,
+    top_k_hubs: int,
+    agent_count: int,
+    max_ticks: int,
+    k_neighbors: int,
+    rewire_prob: float,
+    num_trials: int,
+    base_seed: int,
+) -> tuple[pd.DataFrame, dict[str, float]]:
+    """Run and cache multi-seed Monte Carlo sweep results."""
+    df = run_monte_carlo_sweep(
+        scenario_key=scenario_key,
+        intervention_type=intervention_type,
+        trigger_tick=trigger_tick,
+        strength=strength,
+        top_k_hubs=top_k_hubs,
+        agent_count=agent_count,
+        max_ticks=max_ticks,
+        k_neighbors=k_neighbors,
+        rewire_prob=rewire_prob,
+        num_trials=num_trials,
+        base_seed=base_seed,
+    )
+    return df, summarize_sweep(df)
+
+
 st.title("🕸️ Behavioral Contagion & Strategic Decision Simulator")
 st.caption(
     "Offline multi-agent Bayesian belief updating, Watts–Strogatz small-world contagion, "
-    "game-theoretic crisis response, and intervention mitigation testing."
+    "game-theoretic crisis response, intervention testing, and Monte Carlo robustness sweeps."
 )
 
 # Sidebar Controls — Base Simulation
@@ -120,6 +152,12 @@ trigger_tick = st.sidebar.slider(
 )
 strength = st.sidebar.slider("Intervention Strength", min_value=0.10, max_value=1.00, value=0.45, step=0.05)
 top_k_hubs = st.sidebar.slider("Top-K Hubs (Hub De-escalation)", min_value=1, max_value=15, value=5, step=1)
+
+# Sidebar Controls — Monte Carlo Sweep
+st.sidebar.divider()
+st.sidebar.header("Monte Carlo Robustness")
+enable_sweep = st.sidebar.checkbox("Enable Robustness Report", value=False)
+num_trials = st.sidebar.slider("Number of Seeds (Trials)", min_value=3, max_value=30, value=10, step=1)
 
 result, strategy_counts, net_stats = cached_simulation(
     scenario_key=scenario_key,
@@ -210,6 +248,58 @@ if intervention_type != "none":
         yaxis_title="Panicked Agent Count",
     )
     st.plotly_chart(fig_comp, use_container_width=True)
+    st.divider()
+
+# Conditional Monte Carlo Robustness Report Section
+if enable_sweep:
+    active_intervention = intervention_type if intervention_type != "none" else "hub_deescalation"
+    st.subheader(
+        f"Monte Carlo Robustness Report ({num_trials} Seeds) — {intervention_labels[active_intervention]}"
+    )
+    sweep_df, sweep_summary = cached_sweep(
+        scenario_key=scenario_key,
+        intervention_type=active_intervention,
+        trigger_tick=trigger_tick,
+        strength=strength,
+        top_k_hubs=top_k_hubs,
+        agent_count=agent_count,
+        max_ticks=max_ticks,
+        k_neighbors=k_neighbors,
+        rewire_prob=rewire_prob,
+        num_trials=num_trials,
+        base_seed=int(seed),
+    )
+
+    s1, s2, s3, s4 = st.columns(4)
+    s1.metric("Mean Baseline Panicked", f"{sweep_summary['mean_baseline_panicked']:.2f}")
+    s2.metric("Mean Intervened Panicked", f"{sweep_summary['mean_intervened_panicked']:.2f}")
+    s3.metric(
+        "Mean Panicked Prevented",
+        f"{sweep_summary['mean_panicked_prevented']:.2f}",
+        delta=f"±{sweep_summary['std_panicked_prevented']:.2f} std",
+        delta_color="off",
+    )
+    s4.metric("Mean Stress Reduction", f"{sweep_summary['mean_stress_reduction']:.4f}")
+
+    fig_sweep = px.bar(
+        sweep_df,
+        x="seed",
+        y=["baseline_panicked", "intervened_panicked"],
+        barmode="group",
+        color_discrete_map={
+            "baseline_panicked": "#EF4444",
+            "intervened_panicked": "#22C55E",
+        },
+        labels={"value": "Terminal Panicked Agents", "seed": "Random Seed", "variable": "Run"},
+    )
+    st.plotly_chart(fig_sweep, use_container_width=True)
+
+    st.download_button(
+        label="Download Monte Carlo Sweep (CSV)",
+        data=sweep_df.to_csv(index=False).encode("utf-8"),
+        file_name=f"sweep_{scenario_key}_{active_intervention}_{num_trials}trials.csv",
+        mime="text/csv",
+    )
     st.divider()
 
 left_chart, right_chart = st.columns([3, 2])
