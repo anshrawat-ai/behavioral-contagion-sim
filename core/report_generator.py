@@ -47,8 +47,8 @@ def generate_markdown_report(
         "",
         f"- **Scenario:** `{scenario_key}` — {scenario.description}",
         f"- **Population / Ticks:** `{agent_count}` agents, `{max_ticks}` ticks",
-        f"- **Intervention:** `{intervention_type}` (trigger tick `{trigger_tick}`, "
-        f"strength `{strength}`, top-k hubs `{top_k_hubs}`)",
+        (f"- **Intervention:** `{intervention_type}` (trigger tick `{trigger_tick}`, "
+        f"strength `{strength}`, top-k hubs `{top_k_hubs}`)"),
         f"- **Monte Carlo Trials:** `{num_trials}` seeds starting from `{base_seed}`",
         "",
         "## Summary Metrics",
@@ -57,8 +57,8 @@ def generate_markdown_report(
         "| :--- | ---: |",
         f"| Mean Baseline Panicked | {summary['mean_baseline_panicked']:.2f} |",
         f"| Mean Intervened Panicked | {summary['mean_intervened_panicked']:.2f} |",
-        f"| Mean Panicked Prevented | {summary['mean_panicked_prevented']:.2f} "
-        f"(±{summary['std_panicked_prevented']:.2f}) |",
+        (f"| Mean Panicked Prevented | {summary['mean_panicked_prevented']:.2f} "
+        f"(±{summary['std_panicked_prevented']:.2f}) |"),
         f"| Mean Stress Reduction | {summary['mean_stress_reduction']:.4f} |",
         "",
         f"Raw trial telemetry exported to `{csv_path.as_posix()}`.",
