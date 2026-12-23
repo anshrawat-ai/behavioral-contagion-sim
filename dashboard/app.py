@@ -12,6 +12,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
 from core.batch_runner import run_comparison_matrix
 from core.game_theory import assign_network_strategies
 from core.interventions import InterventionResult, compare_intervention
@@ -26,26 +27,7 @@ st.set_page_config(
     layout="wide",
 )
 
-@st.cache_data
-def cached_comparison_matrix(
-    trigger_tick: int,
-    strength: float,
-    top_k_hubs: int,
-    agent_count: int,
-    max_ticks: int,
-    num_trials: int,
-    base_seed: int,
-) -> pd.DataFrame:
-    """Run and cache the 3x3 cross-scenario intervention matrix."""
-    return run_comparison_matrix(
-        trigger_tick=trigger_tick,
-        strength=strength,
-        top_k_hubs=top_k_hubs,
-        agent_count=agent_count,
-        max_ticks=max_ticks,
-        num_trials=num_trials,
-        base_seed=base_seed,
-    )
+
 @st.cache_data
 def cached_simulation(
     scenario_key: str,
