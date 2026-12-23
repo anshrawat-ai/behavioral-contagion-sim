@@ -12,7 +12,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-
+from core.batch_runner import run_comparison_matrix
 from core.game_theory import assign_network_strategies
 from core.interventions import InterventionResult, compare_intervention
 from core.network_graph import summarize_network
@@ -26,7 +26,26 @@ st.set_page_config(
     layout="wide",
 )
 
-
+@st.cache_data
+def cached_comparison_matrix(
+    trigger_tick: int,
+    strength: float,
+    top_k_hubs: int,
+    agent_count: int,
+    max_ticks: int,
+    num_trials: int,
+    base_seed: int,
+) -> pd.DataFrame:
+    """Run and cache the 3x3 cross-scenario intervention matrix."""
+    return run_comparison_matrix(
+        trigger_tick=trigger_tick,
+        strength=strength,
+        top_k_hubs=top_k_hubs,
+        agent_count=agent_count,
+        max_ticks=max_ticks,
+        num_trials=num_trials,
+        base_seed=base_seed,
+    )
 @st.cache_data
 def cached_simulation(
     scenario_key: str,
@@ -107,6 +126,27 @@ def cached_sweep(
         base_seed=base_seed,
     )
     return df, summarize_sweep(df)
+@st.cache_data
+def cached_comparison_matrix(
+    trigger_tick: int,
+    strength: float,
+    top_k_hubs: int,
+    agent_count: int,
+    max_ticks: int,
+    num_trials: int,
+    base_seed: int,
+) -> pd.DataFrame:
+    """Run and cache the 3x3 cross-scenario intervention matrix."""
+    return run_comparison_matrix(
+        trigger_tick=trigger_tick,
+        strength=strength,
+        top_k_hubs=top_k_hubs,
+        agent_count=agent_count,
+        max_ticks=max_ticks,
+        num_trials=num_trials,
+        base_seed=base_seed,
+    )
+    
 
 
 st.title("🕸️ Behavioral Contagion & Strategic Decision Simulator")
@@ -158,6 +198,7 @@ st.sidebar.divider()
 st.sidebar.header("Monte Carlo Robustness")
 enable_sweep = st.sidebar.checkbox("Enable Robustness Report", value=False)
 num_trials = st.sidebar.slider("Number of Seeds (Trials)", min_value=3, max_value=30, value=10, step=1)
+show_matrix = st.sidebar.checkbox("Show 3×3 Cross-Scenario Matrix", value=False)
 
 result, strategy_counts, net_stats = cached_simulation(
     scenario_key=scenario_key,
@@ -303,6 +344,38 @@ if enable_sweep:
     st.divider()
 
 left_chart, right_chart = st.columns([3, 2])
+# Conditional Cross-Scenario Comparison Matrix Section
+if show_matrix:
+    st.subheader("3×3 Cross-Scenario Intervention Heatmap")
+    matrix_df = cached_comparison_matrix(
+        trigger_tick=trigger_tick,
+        strength=strength,
+        top_k_hubs=top_k_hubs,
+        agent_count=agent_count,
+        max_ticks=max_ticks,
+        num_trials=min(num_trials, 5),
+        base_seed=int(seed),
+    )
+
+    pivot_df = matrix_df.pivot(
+        index="scenario",
+        columns="intervention",
+        values="mean_panicked_prevented",
+    )
+    fig_heat = px.imshow(
+        pivot_df,
+        text_auto=".2f",
+        color_continuous_scale="Viridis",
+        labels={
+            "x": "Intervention",
+            "y": "Crisis Scenario",
+            "color": "Panicked Prevented",
+        },
+        aspect="auto",
+    )
+    st.plotly_chart(fig_heat, use_container_width=True)
+    st.dataframe(matrix_df, use_container_width=True, hide_index=True)
+    st.divider()
 
 with left_chart:
     st.subheader("Contagion State Trajectory Over Time")
