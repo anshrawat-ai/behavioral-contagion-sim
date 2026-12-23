@@ -56,5 +56,5 @@ def load_scenario_json(path: Path) -> CustomScenarioConfig:
         raise FileNotFoundError(f"Scenario config not found: {path}")
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
-        raise ValueError("Scenario JSON root must be an object.")
+        raise TypeError("Scenario JSON root must be an object.")
     return validate_scenario_dict(data)
