@@ -1,0 +1,40 @@
+"""Unit tests for the offline JSON scenario config loader."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from core.config_loader import load_scenario_json, validate_scenario_dict
+
+
+def test_load_valid_scenario_json(tmp_path: Path) -> None:
+    """Verify valid JSON scenario loads into a frozen dataclass."""
+    payload = {
+        "key": "grid_blackout",
+        "name": "Regional Grid Blackout",
+        "description": "Sudden power loss triggering supply hoarding and rumor spikes.",
+        "shock_intensity": 0.72,
+        "trust_decay": 0.35,
+        "rumor_spread_rate": 0.61,
+    }
+    config_file = tmp_path / "grid_blackout.json"
+    config_file.write_text(json.dumps(payload), encoding="utf-8")
+
+    cfg = load_scenario_json(config_file)
+    assert cfg.key == "grid_blackout"
+    assert cfg.shock_intensity == 0.72
+
+
+def test_validate_rejects_out_of_bounds_probability() -> None:
+    """Verify probabilities outside [0, 1] raise ValueError."""
+    bad = {
+        "key": "bad_scenario",
+        "name": "Bad",
+        "description": "Out of range test.",
+        "shock_intensity": 1.5,
+        "trust_decay": 0.2,
+        "rumor_spread_rate": 0.3,
+    }
+    with pytest.raises(ValueError, match="between 0.0 and 1.0"):
+        validate_scenario_dict(bad)
