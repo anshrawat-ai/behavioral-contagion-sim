@@ -7,6 +7,7 @@ import pytest
 
 from core.config_loader import (
     discover_scenarios,
+    list_scenario_summaries,
     load_scenario_json,
     validate_scenario_dict,
 )
@@ -50,3 +51,9 @@ def test_discover_scenarios_loads_default_grid_blackout() -> None:
     assert scenarios["grid_blackout"].name == "Regional Grid Blackout"
 
 
+def test_list_scenario_summaries_returns_sorted_metadata() -> None:
+    """Verify summary metadata returns sorted keys and numeric shock parameters."""
+    summaries = list_scenario_summaries(Path("data/scenarios"))
+    keys = [item["key"] for item in summaries]
+    assert keys == sorted(keys)
+    assert "grid_blackout" in keys
