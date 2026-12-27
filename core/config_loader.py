@@ -67,3 +67,20 @@ def discover_scenarios(scenarios_dir: Path = Path("data/scenarios")) -> dict[str
         cfg = load_scenario_json(json_path)
         discovered[cfg.key] = cfg
     return discovered
+
+
+def list_scenario_summaries(
+    scenarios_dir: Path = Path("data/scenarios"),
+) -> list[dict[str, str | float]]:
+    """Return a sorted list of summary dictionaries for discovered JSON scenarios."""
+    discovered = discover_scenarios(scenarios_dir)
+    return [
+        {
+            "key": cfg.key,
+            "name": cfg.name,
+            "shock_intensity": cfg.shock_intensity,
+            "trust_decay": cfg.trust_decay,
+            "rumor_spread_rate": cfg.rumor_spread_rate,
+        }
+        for cfg in sorted(discovered.values(), key=lambda c: c.key)
+    ]
