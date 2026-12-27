@@ -58,3 +58,12 @@ def load_scenario_json(path: Path) -> CustomScenarioConfig:
     if not isinstance(data, dict):
         raise TypeError("Scenario JSON root must be an object.")
     return validate_scenario_dict(data)
+def discover_scenarios(scenarios_dir: Path = Path("data/scenarios")) -> dict[str, CustomScenarioConfig]:
+    """Scan a local directory for *.json scenario files and return a validated map."""
+    if not scenarios_dir.exists():
+        return {}
+    discovered: dict[str, CustomScenarioConfig] = {}
+    for json_path in sorted(scenarios_dir.glob("*.json")):
+        cfg = load_scenario_json(json_path)
+        discovered[cfg.key] = cfg
+    return discovered
