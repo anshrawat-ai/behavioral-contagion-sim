@@ -5,8 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from core.config_loader import load_scenario_json, validate_scenario_dict
-
+from core.config_loader import discover_scenarios, load_scenario_json, validate_scenario_dict
 
 def test_load_valid_scenario_json(tmp_path: Path) -> None:
     """Verify valid JSON scenario loads into a frozen dataclass."""
@@ -38,3 +37,11 @@ def test_validate_rejects_out_of_bounds_probability() -> None:
     }
     with pytest.raises(ValueError, match="between 0.0 and 1.0"):
         validate_scenario_dict(bad)
+
+def test_discover_scenarios_loads_default_grid_blackout() -> None:
+    """Verify discover_scenarios finds and validates the shipped grid_blackout JSON."""
+    scenarios = discover_scenarios(Path("data/scenarios"))
+    assert "grid_blackout" in scenarios
+    assert scenarios["grid_blackout"].name == "Regional Grid Blackout"
+
+
