@@ -1,0 +1,8 @@
+{
+  "key": "supply_chain_freeze",
+  "name": "Regional Supply Chain Freeze",
+  "description": "Port congestion halts essentials, accelerating hoarding and panic cascades.",
+  "shock_intensity": 0.68,
+  "trust_decay": 0.42,
+  "rumor_spread_rate": 0.55
+}
