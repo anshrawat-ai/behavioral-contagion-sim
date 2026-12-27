@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from core.config_loader import discover_scenarios, load_scenario_json, validate_scenario_dict
+from core.config_loader import (
+    discover_scenarios,
+    load_scenario_json,
+    validate_scenario_dict,
+)
+
 
 def test_load_valid_scenario_json(tmp_path: Path) -> None:
     """Verify valid JSON scenario loads into a frozen dataclass."""
