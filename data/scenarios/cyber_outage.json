@@ -1,0 +1,8 @@
+{
+  "key": "cyber_outage",
+  "name": "Telecom & Banking Cyber Outage",
+  "description": "Coordinated network disruption triggering payment failures and rapid panic contagion.",
+  "shock_intensity": 0.81,
+  "trust_decay": 0.48,
+  "rumor_spread_rate": 0.74
+}
