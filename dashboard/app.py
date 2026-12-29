@@ -14,7 +14,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from core.batch_runner import run_comparison_matrix
-from core.config_loader import discover_scenarios
+from core.config_loader import discover_scenarios, list_scenario_summaries
 from core.game_theory import assign_network_strategies
 from core.interventions import InterventionResult, compare_intervention
 from core.network_graph import summarize_network
@@ -144,6 +144,12 @@ scenario_keys = ["rumor_contagion", "resource_scarcity", "trust_collapse"]
 custom_scenarios = discover_scenarios()
 if custom_scenarios:
     st.sidebar.caption(f"Custom JSON presets detected: {len(custom_scenarios)}")
+    with st.sidebar.expander("View Custom JSON Specs"):
+        st.dataframe(
+            list_scenario_summaries(),
+            use_container_width=True,
+            hide_index=True,
+        )
 scenario_key = st.sidebar.selectbox(
     "Crisis Scenario Preset",
     options=scenario_keys,
