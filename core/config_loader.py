@@ -84,3 +84,16 @@ def list_scenario_summaries(
         }
         for cfg in sorted(discovered.values(), key=lambda c: c.key)
     ]
+
+def load_scenario_by_key(
+    key: str,
+    scenarios_dir: Path = Path("data/scenarios"),
+) -> CustomScenarioConfig:
+    """Look up a single discovered custom JSON scenario by its key."""
+    discovered = discover_scenarios(scenarios_dir)
+    if key not in discovered:
+        available = ", ".join(sorted(discovered.keys())) or "none"
+        raise KeyError(
+            f"Custom scenario '{key}' not found. Available: {available}"
+        )
+    return discovered[key]
