@@ -15,3 +15,8 @@ data/*.json
 *.pem
 *.key
 secrets.json
+data/cache/
+
+data/cache/
+
+data/cache/
