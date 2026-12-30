@@ -8,6 +8,7 @@ import pytest
 from core.config_loader import (
     discover_scenarios,
     list_scenario_summaries,
+    load_scenario_by_key,
     load_scenario_json,
     validate_scenario_dict,
 )
@@ -57,3 +58,16 @@ def test_list_scenario_summaries_returns_sorted_metadata() -> None:
     keys = [item["key"] for item in summaries]
     assert keys == sorted(keys)
     assert "grid_blackout" in keys
+    
+
+def test_load_scenario_by_key_returns_matching_config() -> None:
+    """Verify load_scenario_by_key fetches a discovered scenario by key."""
+    cfg = load_scenario_by_key("cyber_outage", Path("data/scenarios"))
+    assert cfg.key == "cyber_outage"
+    assert cfg.shock_intensity == 0.81
+
+
+def test_load_scenario_by_key_raises_on_missing_key() -> None:
+    """Verify missing keys raise KeyError with available scenario names."""
+    with pytest.raises(KeyError, match="Available:"):
+        load_scenario_by_key("does_not_exist", Path("data/scenarios"))
